@@ -1,5 +1,9 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 /**
  * ========================================================
  * ================== PARAMETERS ==========================
@@ -19,12 +23,12 @@ function an_update_parameter_defaults() {
 	if ($an_settings !== false) {
 		//Check for default eBay Username
 		if (array_key_exists('an_ebay_user', $an_settings) && ! empty($an_settings['an_ebay_user'])) {
-			$an_plugin_config['item_parameters']['item_SellerID']['default'] = $an_settings['an_ebay_user'];
+			$an_plugin_config['item_parameters']['item_SellerID']['default'] = an_coerce_scalar($an_settings['an_ebay_user']);
 		}
 
 		//Check for default eBay site
 		if (array_key_exists('an_ebay_site', $an_settings) && ! empty($an_settings['an_ebay_site'])) {
-			$an_plugin_config['item_parameters']['item_siteid']['default'] = $an_settings['an_ebay_site'];
+			$an_plugin_config['item_parameters']['item_siteid']['default'] = an_coerce_scalar($an_settings['an_ebay_site']);
 		}
 	}
 }
@@ -35,11 +39,16 @@ function an_update_parameter_defaults() {
 function an_request_parameters_from_assoc_array($assoc_array, $do_output_processing = true, $is_prefixed = true, $extra_allow = []) {
 	$request_parameters = [];
 
+	if (! is_array($assoc_array)) {
+		return $request_parameters;
+	}
+
 	//Allow some extra parameters
 	if (is_array($extra_allow)) {
 		foreach ($extra_allow as $allow_key) {
 			if (array_key_exists($allow_key, $assoc_array)) {
-				$request_parameters[$allow_key] = $assoc_array[$allow_key];
+				// Only copy scalar values, sanitised for output
+				$request_parameters[$allow_key] = sanitize_text_field(an_coerce_scalar($assoc_array[$allow_key]));
 			}
 		}
 	}
@@ -55,15 +64,8 @@ function an_request_parameters_from_assoc_array($assoc_array, $do_output_process
 
 		//If we have a value for this parameter
 		if (array_key_exists($param_name, $assoc_array)) {
-			//Is the value an array?
-			if (is_array($assoc_array[$param_name])) {
-				$param_value = $assoc_array[$param_name][0];
-			} else {
-				$param_value = $assoc_array[$param_name];
-			}
-
-			// Sanitize the value
-			$param_value = sanitize_text_field($param_value);
+			//Sanitize the value (handles array-shaped input safely)
+			$param_value = sanitize_text_field(an_coerce_scalar($assoc_array[$param_name]));
 
 			//Are we processing it before output?
 			if ($do_output_processing && array_key_exists('output_processing', $param_defition)) {
@@ -86,7 +88,16 @@ function an_request_parameters_from_assoc_array($assoc_array, $do_output_process
 function an_request_parameters_to_request_string($request_parameters) {
 	$request_string = '';
 
+	if (! is_array($request_parameters)) {
+		return $request_string;
+	}
+
 	foreach ($request_parameters as $p_key => $p_value) {
+		//Only scalar values are valid
+		if (! is_scalar($p_value)) {
+			continue;
+		}
+
 		//If we have a value
 		if ($p_value !== '') {
 			//Un-prefix keys
@@ -106,14 +117,43 @@ function an_request_parameters_to_request_string($request_parameters) {
 function an_request_parameters_from_request_string($request_string) {
 	$request_parameters = [];
 
+	//Only accept a scalar request string
+	if (! is_string($request_string)) {
+		return $request_parameters;
+	}
+
 	$request_string = trim($request_string, '/');
+
+	if ($request_string === '') {
+		return $request_parameters;
+	}
+
 	$request_explode = explode('/', $request_string);
 
-	if (is_array($request_explode)) {
-		//Thanks! https://wordpress.org/support/topic/undefined-offset-in-parameters-php/
-		for ($i = 0; $i < sizeof($request_explode); $i += 2) {
-			$request_parameters[$request_explode[$i]] = $request_explode[$i + 1];
+	//Build an allow-list of the known, unprefixed parameter keys
+	$allowed_keys = [];
+	foreach ((array) an_get_config('item_parameters') as $param_defition) {
+		if (isset($param_defition['name'])) {
+			$allowed_keys[] = an_unprefix($param_defition['name']);
 		}
+	}
+
+	//Pair the tokens up, ignoring any trailing unpaired token
+	foreach (array_chunk($request_explode, 2) as $pair) {
+		if (count($pair) !== 2) {
+			continue;
+		}
+
+		$key = $pair[0];
+		$value = $pair[1];
+
+		//Reject anything that is not a known parameter key
+		if (! in_array($key, $allowed_keys, true)) {
+			continue;
+		}
+
+		//Sanitise scalar values, handling array-shaped input safely
+		$request_parameters[$key] = sanitize_text_field(an_coerce_scalar($value));
 	}
 
 	return $request_parameters;
@@ -152,7 +192,7 @@ function an_request_parameters_defaults($process_output = false) {
 		case 'sellerid':
 
 			if (array_key_exists('an_ebay_user', $an_settings) && ! empty($an_settings['an_ebay_user'])) {
-				$parameters_defaults['sellerid'] = $an_settings['an_ebay_user'];
+				$parameters_defaults['sellerid'] = an_coerce_scalar($an_settings['an_ebay_user']);
 			}
 
 			break;
@@ -160,7 +200,7 @@ function an_request_parameters_defaults($process_output = false) {
 		case 'siteid':
 
 			if (array_key_exists('an_ebay_site', $an_settings) && ! empty($an_settings['an_ebay_site'])) {
-				$parameters_defaults['siteid'] = $an_settings['an_ebay_site'];
+				$parameters_defaults['siteid'] = an_coerce_scalar($an_settings['an_ebay_site']);
 			}
 
 			break;
@@ -173,6 +213,10 @@ function an_request_parameters_defaults($process_output = false) {
 function an_shortcode_parameters_to_request_parameters($shortcode_parameters = []) {
 	$request_parameters = [];
 
+	if (! is_array($shortcode_parameters)) {
+		return $request_parameters;
+	}
+
 	foreach (an_get_config('item_parameters') as $param_key => $param_defition) {
 		$param_name = $param_defition['name'];
 
@@ -180,7 +224,7 @@ function an_shortcode_parameters_to_request_parameters($shortcode_parameters = [
 
 		//Does a lowercase equivalent exist?
 		if (array_key_exists($shortcode_name, $shortcode_parameters)) {
-			$request_parameters[$param_name] = $shortcode_parameters[$shortcode_name];
+			$request_parameters[$param_name] = an_coerce_scalar($shortcode_parameters[$shortcode_name]);
 		}
 	}
 
@@ -188,6 +232,8 @@ function an_shortcode_parameters_to_request_parameters($shortcode_parameters = [
 }
 
 function an_perform_parameter_processing($value = '', $process = '') {
+	$value = an_coerce_scalar($value);
+
 	switch ($process) {
 	case 'username_encode':
 		$value = an_username_encode($value);
@@ -211,7 +257,13 @@ function an_perform_parameter_processing($value = '', $process = '') {
 function an_perform_parameter_processing_by_key($key, $value) {
 	// an_debug($key . ' => ' . $value);
 
+	$value = an_coerce_scalar($value);
+
 	$item_parameters = an_get_config('item_parameters');
+
+	if (! is_array($item_parameters) || ! array_key_exists($key, $item_parameters)) {
+		return $value;
+	}
 
 	$param_defition = $item_parameters[$key];
 
@@ -227,9 +279,31 @@ function an_perform_parameter_processing_by_key($key, $value) {
 function an_get_block_parameters() {
 	an_update_parameter_defaults();
 
+	// Numeric block attributes must match the JS block attribute types
+	$numeric_keys = [
+		'item_MaxEntries',
+		'item_img_size',
+		'item_grid_cols',
+		'item_carousel_scroll',
+		'item_carousel_width',
+		'item_carousel_auto',
+	];
+
 	$parameters = [];
 
 	foreach (an_get_config('item_parameters') as $param_key => $param_defition) {
+		// Register known numeric attributes as numbers with integer defaults
+		if (in_array($param_key, $numeric_keys, true)) {
+			$numeric_default = isset($param_defition['default']) ? (int) $param_defition['default'] : 0;
+
+			$parameters[$param_key] = [
+				'type' => 'number',
+				'default' => $numeric_default,
+			];
+
+			continue;
+		}
+
 		$parameters[$param_key] = [
 			'type' => 'string',
 			'default' => '',

@@ -6,6 +6,10 @@
  * Author: Joe Hawes
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 function your_ebay_listings_block_init() {
 	// Automatically load dependencies and version
 	$asset_file = include plugin_dir_path(__FILE__) . 'build/index.asset.php';
@@ -24,16 +28,22 @@ function your_ebay_listings_block_init() {
 	];
 
 	// Get Settings
-	$an_settings = array_merge($defaults, an_get_settings());
+	$an_settings = an_get_settings();
+
+	if (! is_array($an_settings)) {
+		$an_settings = [];
+	}
+
+	$an_settings = array_merge($defaults, $an_settings);
 
 	// Site
 	if (isset($an_settings['an_ebay_site'])) {
-		$defaults['an_ebay_site'] = $an_settings['an_ebay_site'];
+		$defaults['an_ebay_site'] = an_coerce_scalar($an_settings['an_ebay_site']);
 	}
 
 	// Username
 	if (isset($an_settings['an_ebay_user'])) {
-		$defaults['an_ebay_user'] = $an_settings['an_ebay_user'];
+		$defaults['an_ebay_user'] = an_coerce_scalar($an_settings['an_ebay_user']);
 	}
 
 	// Localize script
@@ -62,20 +72,44 @@ function your_ebay_listings_block_init() {
 add_action('init', 'your_ebay_listings_block_init');
 
 function your_ebay_listings_render_callback($attributes) {
+	if (! is_array($attributes)) {
+		$attributes = [];
+	}
+
 	$request_parameters = [];
 
 	foreach (an_get_block_parameters() as $prefixed_key => $value) {
 		$unprefixed_key = an_unprefix($prefixed_key);
 
-		// If set
-		if (array_key_exists($unprefixed_key, $attributes)) {
-			// Process
-			$request_parameters[$unprefixed_key] = an_perform_parameter_processing_by_key($prefixed_key, $attributes[$unprefixed_key]);
+		// If set and scalar
+		if (array_key_exists($unprefixed_key, $attributes) && is_scalar($attributes[$unprefixed_key])) {
+			$attribute_value = (string) $attributes[$unprefixed_key];
 			// Use default
 		} elseif (array_key_exists('default', $value)) {
-			$request_parameters[$unprefixed_key] = $value['default'];
+			$attribute_value = (string) $value['default'];
 		} else {
-			$request_parameters[$unprefixed_key] = '';
+			$attribute_value = '';
+		}
+
+		// Process
+		$request_parameters[$unprefixed_key] = an_perform_parameter_processing_by_key($prefixed_key, $attribute_value);
+	}
+
+	// Clamp numeric values to safe ranges
+	$numeric_bounds = [
+		'MaxEntries' => [1, 100],
+		'img_size' => [1, 1000],
+		'grid_cols' => [1, 12],
+		'carousel_scroll' => [1, 50],
+		'carousel_width' => [1, 2000],
+		'carousel_auto' => [0, 3600],
+	];
+
+	foreach ($numeric_bounds as $numeric_key => $bounds) {
+		if (array_key_exists($numeric_key, $request_parameters)) {
+			$numeric_value = intval($request_parameters[$numeric_key]);
+			$numeric_value = max($bounds[0], min($bounds[1], $numeric_value));
+			$request_parameters[$numeric_key] = (string) $numeric_value;
 		}
 	}
 
@@ -88,7 +122,16 @@ function your_ebay_listings_render_callback($attributes) {
 			$iframe_height = 400;
 		}
 
-		$html = '<iframe src="' . home_url('/') . '?an_action=block_preview&an_request=' . urlencode(an_request_parameters_to_request_string($request_parameters)) . '" width="100%" height="' . $iframe_height . 'px" frameborder="0"></iframe>';
+		$iframe_url = add_query_arg(
+			[
+				'an_action' => 'block_preview',
+				'an_request' => an_request_parameters_to_request_string($request_parameters),
+				'an_nonce' => wp_create_nonce('an_block_preview'),
+			],
+			home_url('/')
+		);
+
+		$html = '<iframe src="' . esc_url($iframe_url) . '" width="' . esc_attr('100%') . '" height="' . esc_attr($iframe_height . 'px') . '" frameborder="0"></iframe>';
 		// Frontend
 	} else {
 		// Build hash

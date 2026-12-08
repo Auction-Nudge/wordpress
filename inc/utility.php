@@ -1,10 +1,29 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 /**
  * ========================================================
  * ==================== UTILITY ===========================
  * ========================================================
  */
+
+/**
+ * Coerce a value to a scalar string, safely handling arrays
+ */
+function an_coerce_scalar($value, $default = '') {
+	if (is_array($value)) {
+		$value = reset($value);
+	}
+
+	if (! is_scalar($value)) {
+		return $default;
+	}
+
+	return (string) $value;
+}
 
 /**
  * Remove the prefix from a parameter name
@@ -69,23 +88,27 @@ function an_create_input($field, $set_value) {
 		$field['default'] = null;
 	}
 
+	$field_name = isset($field['name']) ? an_coerce_scalar($field['name']) : '';
+	$field_id = isset($field['id']) ? an_coerce_scalar($field['id']) : '';
+	$field_default = an_coerce_scalar($field['default']);
+
 	switch ($field['type']) {
 	case 'radio':
 	case 'select':
-		$out .= '		<select data-default="' . $field['default'] . '" name="' . $field['name'] . '" id="' . $field['id'] . '">' . "\n";
+		$out .= '		<select data-default="' . esc_attr($field_default) . '" name="' . esc_attr($field_name) . '" id="' . esc_attr($field_id) . '">' . "\n";
 		foreach ($field['options'] as $value => $description) {
 			//Always use strings
 			$value = (string) $value;
 
-			$out .= '			<option value="' . $value . '"';
+			$out .= '			<option value="' . esc_attr($value) . '"';
 			//Has this value already been set
 			if ($set_value === $value) {
 				$out .= ' selected="selected"';
 				//Do we have a default?
-			} elseif ($set_value === false && $field['default'] === $value) {
+			} elseif ($set_value === false && $field_default === $value) {
 				$out .= ' selected="selected"';
 			}
-			$out .= '>' . $description . '</option>' . "\n";
+			$out .= '>' . esc_html($description) . '</option>' . "\n";
 		}
 		$out .= '		</select>' . "\n";
 
@@ -93,13 +116,14 @@ function an_create_input($field, $set_value) {
 
 	case 'text':
 	default:
-		$out .= '		<input data-default="' . $field['default'] . '" type="text" name="' . $field['name'] . '" id="' . $field['id'] . '"';
+		$out .= '		<input data-default="' . esc_attr($field_default) . '" type="text" name="' . esc_attr($field_name) . '" id="' . esc_attr($field_id) . '"';
 		//Do we have a value for this post?
-		if ($value = htmlspecialchars($set_value)) {
-			$out .= ' value="' . esc_attr($value) . '"';
+		$set_value_string = an_coerce_scalar($set_value);
+		if ($set_value_string !== '') {
+			$out .= ' value="' . esc_attr($set_value_string) . '"';
 			//Use default
 		} else {
-			$out .= ' value="' . $field['default'] . '"';
+			$out .= ' value="' . esc_attr($field_default) . '"';
 		}
 		$out .= ' />' . "\n";
 
@@ -115,7 +139,7 @@ function an_debug($thing, $die = true) {
 	}
 
 	echo '<pre>';
-	print_r($thing);
+	echo esc_html(print_r($thing, true));
 	echo '</pre>';
 	if ($die) {
 		die;
@@ -142,8 +166,14 @@ function an_get_settings($key = false, $default_value = null) {
 
 	//By key?
 	if (is_string($key)) {
-		if (isset($settings[$key])) {
-			return trim($settings[$key]);
+		if (is_array($settings) && isset($settings[$key])) {
+			$value = an_coerce_scalar($settings[$key], null);
+
+			if ($value === null) {
+				return $default_value;
+			}
+
+			return trim($value);
 		} else {
 			return $default_value;
 		}
@@ -161,9 +191,13 @@ function an_update_settings($values = []) {
 	//Get options
 	$settings = an_get_settings();
 
+	if (! is_array($settings)) {
+		$settings = [];
+	}
+
 	//Update
-	foreach ($values as $key => $value) {
-		$settings[$key] = esc_html($value);
+	foreach ((array) $values as $key => $value) {
+		$settings[$key] = sanitize_text_field(an_coerce_scalar($value));
 	}
 
 	//Save
@@ -213,12 +247,6 @@ function an_allowable_tags() {
 		'legend' => [
 			'title' => [],
 		],
-		'link' => [
-			'rel' => [],
-			'href' => [],
-			'media' => [],
-			'id' => [],
-		],
 		'textarea' => [
 			'class' => [],
 			'name' => [],
@@ -230,7 +258,6 @@ function an_allowable_tags() {
 		'a' => [
 			'data-title' => [],
 			'href' => [],
-			'onclick' => [],
 			'class' => [],
 			'target' => [],
 		],
@@ -283,7 +310,7 @@ function an_iframe_wrap($html = '', $title = '') {
 		<html>
 		<head>
 			<meta charset="utf-8">
-			<title>' . $title . '</title>
+			<title>' . esc_html($title) . '</title>
 			<style>
 				body {
 					margin: 0;

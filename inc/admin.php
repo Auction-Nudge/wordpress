@@ -1,5 +1,9 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 /**
  * ========================================================
  * ====================== ADMIN  ==========================
@@ -35,9 +39,24 @@ add_action('admin_init', 'an_admin_init');
  */
 function an_options_validate($input) {
 	$output = [];
-	foreach ($input as $o_key => $o_value) {
-		$output[$o_key] = esc_html(trim($o_value));
+
+	// Reject array-shaped input that is not an options array
+	if (! is_array($input)) {
+		return $output;
 	}
+
+	foreach ($input as $o_key => $o_value) {
+		// Only accept known, scalar option values
+		$o_key = sanitize_key($o_key);
+		$o_value = an_coerce_scalar($o_value, null);
+
+		if ($o_value === null) {
+			continue;
+		}
+
+		$output[$o_key] = sanitize_text_field(wp_unslash($o_value));
+	}
+
 	return $output;
 }
 
@@ -108,9 +127,7 @@ function an_create_shortcode_form($tools_meta = [], $show_shortcode = false) {
 
 	$out .= '</div> <!-- END #an-shortcode-form-container -->' . "\n";
 
-	//echo $out;
-
-	echo wp_kses($out, an_allowable_tags());
+	return wp_kses($out, an_allowable_tags());
 }
 
 /**
@@ -120,6 +137,7 @@ function an_create_tool_custom_fields($tool_params, $field_name_format = '%s') {
 	$out = '';
 
 	$current_group = false;
+	$tool_has_groups = false;
 
 	//Iterate over each field
 	$count = 0;
@@ -136,10 +154,10 @@ function an_create_tool_custom_fields($tool_params, $field_name_format = '%s') {
 					$out .= '	</div>' . "\n";
 					$out .= '</fieldset>' . "\n";
 				}
-				$out .= '	<fieldset class="an-parameter-group an-parameter-group-' . $field['group'] . '">' . "\n";
-				$out .= '		<legend title="Click to expand">' . $group['name'] . '</legend>' . "\n";
+				$out .= '	<fieldset class="an-parameter-group an-parameter-group-' . esc_attr($field['group']) . '">' . "\n";
+				$out .= '		<legend title="Click to expand">' . esc_html($group['name']) . '</legend>' . "\n";
 				$out .= '		<div class="an-parameter-group-content">' . "\n";
-				$out .= '			<p>' . $group['description'] . '</p>' . "\n";
+				$out .= '			<p>' . esc_html($group['description']) . '</p>' . "\n";
 				$current_group = $group;
 			}
 
@@ -147,12 +165,8 @@ function an_create_tool_custom_fields($tool_params, $field_name_format = '%s') {
 
 		//Get saved custom field value
 		if (array_key_exists($field['name'], $tool_params)) {
-			//Is array?
-			if (is_array($tool_params[$field['name']])) {
-				$set_value = $tool_params[$field['name']][0];
-			} else {
-				$set_value = $tool_params[$field['name']];
-			}
+			//Handle scalar/array-shaped input safely
+			$set_value = an_coerce_scalar($tool_params[$field['name']], false);
 		} else {
 			$set_value = false;
 		}
@@ -189,13 +203,15 @@ function an_create_custom_field_input($field, $set_value = false, $add_class = '
 	$out = '';
 
 	//ID
-	$field['id'] = an_unprefix($field['id']);
+	$field['id'] = an_unprefix(an_coerce_scalar($field['id']));
+	$field_name = an_coerce_scalar($field['name']);
+	$field_title = an_coerce_scalar($field['title']);
 
 	//Container
-	$out .= '<div class="control-group ' . $add_class . '" id="' . $field['id'] . '-container">' . "\n";
+	$out .= '<div class="control-group ' . esc_attr($add_class) . '" id="' . esc_attr($field['id']) . '-container">' . "\n";
 
 	//Label
-	$out .= '	<label class="control-label" for="' . $field['name'] . '">' . $field['title'] . '</label>' . "\n";
+	$out .= '	<label class="control-label" for="' . esc_attr($field_name) . '">' . esc_html($field_title) . '</label>' . "\n";
 	$out .= '	<div class="controls">' . "\n";
 
 	//Default type
@@ -207,12 +223,12 @@ function an_create_custom_field_input($field, $set_value = false, $add_class = '
 	$out .= an_create_input($field, $set_value);
 
 	//Tip
-	if ($field['tip']) {
-		$out .= ' <a class="an-tooltip" data-title="' . $field['tip'] . '';
+	if (! empty($field['tip'])) {
+		$out .= ' <a class="an-tooltip" data-title="' . esc_attr(an_coerce_scalar($field['tip'])) . '';
 		if (array_key_exists('tip_link', $field)) {
-			$out .= ' Click for more details." href="' . $field['tip_link'] . '" target="_blank"';
+			$out .= ' Click for more details." href="' . esc_url($field['tip_link']) . '" target="_blank"';
 		} else {
-			$out .= '" href="#" onclick="return false;"';
+			$out .= '" href="#"';
 		}
 		$out .= '>?</a>';
 	}
@@ -242,6 +258,11 @@ add_action('admin_menu', 'an_admin_page');
  * Display the settings page
  */
 function an_options_page() {
+	//Explicit capability guard
+	if (! current_user_can('manage_options')) {
+		wp_die(esc_html__('Sorry, you are not allowed to access this page.'), '', ['response' => 403]);
+	}
+
 	$an_settings = an_get_settings();
 
 	echo '<div id="an-options-container">' . "\n";
@@ -254,21 +275,30 @@ function an_options_page() {
 		$default_tab = 'embed';
 	}
 
-	//Tabs
-	$get_data = wp_unslash($_GET);
-	$active_tab = (isset($get_data['tab'])) ? $get_data['tab'] : $default_tab;
+	//Tabs - only allow known tabs
+	$tab_allow_list = ['general', 'embed'];
+	$active_tab = $default_tab;
+
+	if (isset($_GET['tab'])) {
+		$requested_tab = sanitize_key(wp_unslash($_GET['tab']));
+
+		if (in_array($requested_tab, $tab_allow_list, true)) {
+			$active_tab = $requested_tab;
+		}
+	}
+
 	an_admin_tabs($active_tab);
 
 	echo '	<div id="an-settings-tabs">' . "\n";
 
 	//Settings Tab
-	if ($active_tab == 'general') {
+	if ($active_tab === 'general') {
 		//Open form
 		echo '		<form class="an-tab-left an-tab-content" action="' . esc_url(admin_url('options.php')) . '" method="post">' . "\n";
 		settings_fields('an_options');
 
-		$style = ($active_tab != 'general') ? ' style="display:none"' : '';
-		echo '		<div id="an-settings-general"' . esc_html($style) . '>' . "\n";
+		$style = '';
+		echo '		<div id="an-settings-general"' . esc_attr($style) . '>' . "\n";
 		do_settings_sections('an_general');
 		echo '		</div>';
 
@@ -284,7 +314,7 @@ function an_options_page() {
 		//Prompt to set default
 		if (! an_get_settings('an_ebay_user')) {
 			//Don't link if already on the defaults tab
-			if ($active_tab != 'general') {
+			if ($active_tab !== 'general') {
 				echo '<a href="' . esc_url(admin_url('options-general.php?page=an_options_page&tab=general')) . '">Set a default eBay Username</a>,' . "\n";
 			} else {
 				echo 'Set a default eBay Username,' . "\n";
@@ -311,7 +341,14 @@ function an_options_page() {
 
 		//All others - Embed Tab
 	} else {
-		$post_data = wp_unslash($_POST);
+		$post_data = [];
+		$request_method = isset($_SERVER['REQUEST_METHOD']) ? strtoupper(sanitize_text_field(wp_unslash($_SERVER['REQUEST_METHOD']))) : 'GET';
+
+		//Only process submitted data on POST, and only with a valid nonce
+		if ($request_method === 'POST') {
+			check_admin_referer('an_embed_preview', 'an_embed_nonce');
+			$post_data = wp_unslash($_POST);
+		}
 
 		$tab_url = 'options-general.php?page=an_options_page&tab=embed';
 
@@ -390,6 +427,7 @@ function an_options_page() {
 
 		//Start Preview Form
 		echo '		<form id="an-shortcode-form" class="an-tab-right an-tab-content" action="' . esc_url(admin_url($tab_url)) . '" method="post">' . "\n";
+		wp_nonce_field('an_embed_preview', 'an_embed_nonce');
 		echo '			<h2>Shortcode Generator</h2>' . "\n";
 
 		// If empty - i.e. not yet submitted
@@ -399,8 +437,7 @@ function an_options_page() {
 		}
 
 		//Display form, propogated with any user submitted values
-		// echo an_create_shortcode_form($post_data);
-		echo wp_kses((string) an_create_shortcode_form($post_data), an_allowable_tags());
+		echo an_create_shortcode_form($post_data);
 		echo '		<input class="button button-primary" name="preview_tools" type="submit" value="Preview" />' . "\n";
 
 		// Display notice
@@ -427,7 +464,7 @@ function an_admin_tabs($current = 'general') {
 	];
 
 	foreach ($tabs as $slug => $name) {
-		if ($slug == $current) {
+		if ($slug === $current) {
 			echo '<a class="nav-tab nav-tab-active nav-tab-' . esc_attr($slug) . '" href="?page=an_options_page&tab=' . esc_attr($slug) . '">' . esc_html($name) . '</a>';
 		} else {
 			echo '<a class="nav-tab nav-tab-' . esc_attr($slug) . '" href="?page=an_options_page&tab=' . esc_attr($slug) . '">' . esc_html($name) . '</a>';
@@ -475,13 +512,13 @@ function an_ebay_user_setting() {
 
 	//Option set?
 	if (is_array($an_settings) && array_key_exists('an_ebay_user', $an_settings)) {
-		$ebay_user_setting = $an_settings['an_ebay_user'];
+		$ebay_user_setting = an_coerce_scalar($an_settings['an_ebay_user']);
 	} else {
 		$ebay_user_setting = '';
 	}
 
 	echo '<input type="text" id="an_ebay_user" class="regular-text" name="an_options[an_ebay_user]" value="' . esc_attr($ebay_user_setting) . '" />' . "\n";
-	echo '<a class="an-tooltip" data-title="This is your eBay ID &ndash; the username you are known by on eBay and appears on your listings. This is not your store name." href="#" onclick="return false;">?</a>' . "\n";
+	echo '<a class="an-tooltip" data-title="This is your eBay ID &ndash; the username you are known by on eBay and appears on your listings. This is not your store name." href="#">?</a>' . "\n";
 }
 
 /**
@@ -492,7 +529,7 @@ function an_ebay_site_setting() {
 
 	//Option set?
 	if (is_array($an_settings) && array_key_exists('an_ebay_site', $an_settings)) {
-		$ebay_site_setting = $an_settings['an_ebay_site'];
+		$ebay_site_setting = an_coerce_scalar($an_settings['an_ebay_site'], '0');
 	} else {
 		$ebay_site_setting = '0';
 	}
@@ -507,21 +544,27 @@ function an_ebay_site_setting() {
 		echo '	<option value="' . esc_attr($siteid) . '"' . esc_attr($selected) . '>' . esc_html($description) . '</option>' . "\n";
 	}
 	echo '</select>' . "\n";
-	echo '<a class="an-tooltip" data-title="This is where your items are usually listed. The site you choose will determine where you link to and what currency is displayed." href="#" onclick="return false;">?</a>' . "\n";
+	echo '<a class="an-tooltip" data-title="This is where your items are usually listed. The site you choose will determine where you link to and what currency is displayed." href="#">?</a>' . "\n";
 }
 
 function an_admin_notice($text = '', $type = 'info', $tag = 'div') {
 	if (! $text) {
-		return;
+		return '';
+	}
+
+	//Only allow a safe, whitelisted wrapper tag
+	$allowed_tags = ['div', 'p', 'span'];
+	if (! in_array($tag, $allowed_tags, true)) {
+		$tag = 'div';
 	}
 
 	$out = '<' . $tag . ' class="an-notice notice notice-alt inline';
 
-	if (in_array($type, ['info', 'success', 'warning', 'error'])) {
+	if (in_array($type, ['info', 'success', 'warning', 'error'], true)) {
 		$out .= ' notice-' . $type . '';
 	}
 
-	$out .= '"><p>' . $text . '</p></' . $tag . '>';
+	$out .= '"><p>' . wp_kses_post($text) . '</p></' . $tag . '>';
 
 	return $out;
 }

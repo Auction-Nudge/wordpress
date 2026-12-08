@@ -1,5 +1,9 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 function an_init() {
 	if (! is_admin()) {
 		// Set defaults
@@ -72,11 +76,15 @@ function an_build_snippet($request_parameters = [], $enqueue = true, $inner_html
 		$html .= '<script src="' . esc_url($request_url) . '"></script>';
 	}
 
-	if (isset($request_parameters['item_target']) && is_string($request_parameters['item_target'])) {
-		return '<div id="auction-nudge-' . $request_parameters['item_target'] . '">' . $inner_html . '</div>';
-	} else {
-		$html .= '<div id="auction-nudge-items">' . $inner_html . '</div>';
+	//Only accept a valid target hash (9 lowercase hex characters)
+	$target_id = 'auction-nudge-items';
+	if (isset($request_parameters['item_target'])
+		&& is_string($request_parameters['item_target'])
+		&& preg_match('/^[a-f0-9]{9}$/', $request_parameters['item_target'])) {
+		$target_id = 'auction-nudge-' . $request_parameters['item_target'];
 	}
+
+	$html .= '<div id="' . esc_attr($target_id) . '">' . $inner_html . '</div>';
 
 	return $html;
 }
@@ -85,6 +93,11 @@ function an_build_snippet($request_parameters = [], $enqueue = true, $inner_html
  * Output version #
  */
 function an_output_version() {
+	//Only expose the version comment when debugging
+	if (! defined('WP_DEBUG') || ! WP_DEBUG) {
+		return;
+	}
+
 	echo '<!-- AN v' . esc_html(an_get_config('plugin_version')) . ' -->' . "\n";
 }
 add_action('wp_head', 'an_output_version');
@@ -99,6 +112,7 @@ add_action('wp_head', 'an_output_version');
 function an_trigger_add($vars) {
 	$vars[] = 'an_action';
 	$vars[] = 'an_request';
+	$vars[] = 'an_nonce';
 
 	return $vars;
 }
@@ -110,7 +124,17 @@ add_filter('query_vars', 'an_trigger_add');
 function an_trigger_check() {
 	switch (get_query_var('an_action')) {
 	case 'block_preview':
-		//Block Preview
+		//Block Preview - only for authenticated editors with a valid nonce
+		if (! current_user_can('edit_posts')) {
+			wp_die(esc_html__('Sorry, you are not allowed to access this page.'), '', ['response' => 403]);
+		}
+
+		$an_nonce = get_query_var('an_nonce');
+
+		if (! is_string($an_nonce) || ! wp_verify_nonce($an_nonce, 'an_block_preview')) {
+			wp_die(esc_html__('Invalid or missing security token.'), '', ['response' => 403]);
+		}
+
 		//Get request parameters
 		$request_parameters = an_request_parameters_from_request_string(get_query_var('an_request'));
 

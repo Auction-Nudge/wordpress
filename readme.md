@@ -4,7 +4,7 @@
 **Requires at least:** 3.2  
 **Tested up to:** 7.0  
 **Requires PHP:** 5.2  
-**Stable tag:** 8.4.0  
+**Stable tag:** 8.4.1  
 **License:** GPLv2 or later  
 **License URI:** http://www.gnu.org/licenses/gpl-2.0.html  
 
@@ -184,6 +184,14 @@ The Your eBay Listings tool has already been migrated to the new Browse API and 
 
 
 ## Changelog ##
+
+### 8.4.1 ###
+
+* Fixed an unauthenticated reflected XSS in the block preview (`item_target`).
+* Added capability and nonce checks to block previews.
+* Added nonce and capability checks to the settings form.
+* Hardened output escaping and input sanitisation across the admin UI and block output.
+* Added ABSPATH guards and validated/clamped block attributes.
 
 ### 8.4.0 ###
 

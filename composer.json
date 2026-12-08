@@ -1,0 +1,14 @@
+{
+  "name": "auction-nudge/wordpress-plugin",
+  "version": "8.4.1",
+  "description": "Development-only tooling for the Auction Nudge WordPress plugin.",
+  "type": "wordpress-plugin",
+  "license": "GPL-2.0-or-later",
+  "require-dev": {
+    "phpunit/phpunit": "^9.6",
+    "yoast/phpunit-polyfills": "^2.0"
+  },
+  "config": {
+    "sort-packages": true
+  }
+}

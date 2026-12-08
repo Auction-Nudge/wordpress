@@ -93,7 +93,7 @@ registerBlockType("your-ebay-listings/block", {
     grid_cols: { type: "number", default: 2 },
     grid_width: { type: "string", default: "100%" },
     show_logo: { type: "string", default: "1" },
-    img_size: { type: "number", default: 120 },
+    img_size: { type: "number", default: 140 },
     user_profile: { type: "string", default: "0" },
     add_details: { type: "string", default: "0" },
     sortOrder: { type: "string", default: "" },

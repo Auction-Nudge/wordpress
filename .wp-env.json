@@ -1,5 +1,12 @@
 {
   "core": "WordPress/WordPress#7.0.3",
   "plugins": ["."],
-  "testsEnvironment": false
+  "port": 11100,
+  "testsPort": 11101,
+  "config": {
+    "WP_DEBUG": true,
+    "WP_DEBUG_LOG": true,
+    "WP_DEBUG_DISPLAY": false,
+    "SCRIPT_DEBUG": true
+  }
 }

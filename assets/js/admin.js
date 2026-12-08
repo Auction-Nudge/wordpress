@@ -92,6 +92,13 @@ function an_create_item_data(shortcode_data = []) {
 //Tooltips
 function an_setup_tooltips() {
 	jQuery("a.an-tooltip").on({
+		click: function (e) {
+			var href = jQuery(this).attr("href");
+			//Only block placeholder links, allow real help links to navigate
+			if (!href || href === "#") {
+				e.preventDefault();
+			}
+		},
 		mouseenter: function (e) {
 			var title = jQuery(this).data("title");
 			jQuery('<p id="an-tooltip-active"></p>')
@@ -130,7 +137,7 @@ function an_update_item_snippets(item_data = []) {
 
 	var shortcode_container = jQuery("#an-shortcode-item");
 
-	shortcode_container.html(shortcode);
+	shortcode_container.text(shortcode);
 }
 
 function an_shortcode_input_value(data_key, input) {

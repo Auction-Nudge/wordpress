@@ -1,3 +1,8 @@
 node_modules/
 package-lock.json
 .DS_Store
+test-results/
+playwright-report/
+.phpunit.result.cache
+.phpunit.cache/
+vendor/

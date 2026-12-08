@@ -1,14 +1,23 @@
 {
   "name": "Auction Nudge",
-  "version": "8.4.0",
+  "version": "8.4.1",
   "homepage": "https://www.auctionnudge.com/wordpress-plugin/about",
   "description": "Auction Nudge for WordPress",
   "author": "Joe Hawes",
   "main": "Gruntfile.js",
   "scripts": {
-    "dev": "wp-env start && printf '\\n────────────────────────────────────\\n MySQL  127.0.0.1  root / password\\n Admin  http://localhost:8888/wp-admin  admin / password\\n────────────────────────────────────\\n'"
+    "dev": "npm run env:start && printf '\\n────────────────────────────────────\\n Admin  http://localhost:11100/wp-admin  admin / password\\n────────────────────────────────────\\n'",
+    "env:start": "npx @wordpress/env start",
+    "env:stop": "npx @wordpress/env stop",
+    "env:wp": "npx @wordpress/env run cli wp",
+    "composer:install": "npx @wordpress/env run tests-cli --env-cwd=wp-content/plugins/wordpress -- composer install --no-interaction --no-progress",
+    "test:e2e": "npm run env:start && npx playwright test",
+    "test:php": "npm run env:start && npm run composer:install && npx @wordpress/env run tests-cli --env-cwd=wp-content/plugins/wordpress -- vendor/bin/phpunit",
+    "test": "npm run test:php && npm run test:e2e"
   },
   "devDependencies": {
+    "@playwright/test": "^1.62.1",
+    "@wordpress/env": "^10.33.1",
     "grunt": "^1.6.1",
     "grunt-contrib-cssmin": "^4.0.0",
     "grunt-contrib-less": "^3.0.0",
