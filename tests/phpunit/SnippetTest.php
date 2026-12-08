@@ -15,7 +15,7 @@ class SnippetTest extends WP_UnitTestCase {
 	}
 
 	public function test_build_snippet_drops_invalid_item_target() {
-		$html = an_build_snippet(
+		$html = auction_nudge_build_snippet(
 			[ 'item_target' => 'x"><svg onload=alert(1)>' ],
 			false
 		);
@@ -41,13 +41,13 @@ class SnippetTest extends WP_UnitTestCase {
 	}
 
 	public function test_build_snippet_accepts_a_valid_target_hash() {
-		$html = an_build_snippet( [ 'item_target' => 'abc123def' ], false );
+		$html = auction_nudge_build_snippet( [ 'item_target' => 'abc123def' ], false );
 
 		$this->assertStringContainsString( 'id="auction-nudge-abc123def"', $html );
 	}
 
 	public function test_build_snippet_output_contains_no_injected_element() {
-		$html = an_build_snippet(
+		$html = auction_nudge_build_snippet(
 			[ 'item_target' => 'x"><svg onload=alert(1)>' ],
 			false
 		);

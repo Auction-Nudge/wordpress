@@ -17,10 +17,10 @@ class BlockParametersTest extends WP_UnitTestCase {
 	/*
 	 * Desired block schema: numeric attributes must declare the WordPress
 	 * "number" attribute type and expose integer defaults. This test is
-	 * intentionally red until an_get_block_parameters() is updated.
+	 * intentionally red until auction_nudge_get_block_parameters() is updated.
 	 */
 	public function test_numeric_block_parameters_use_number_type_and_integer_defaults() {
-		$parameters = an_get_block_parameters();
+		$parameters = auction_nudge_get_block_parameters();
 
 		$numeric_parameters = [
 			'item_MaxEntries'      => 6,
@@ -40,7 +40,7 @@ class BlockParametersTest extends WP_UnitTestCase {
 	}
 
 	public function test_string_block_parameters_keep_string_type() {
-		$parameters = an_get_block_parameters();
+		$parameters = auction_nudge_get_block_parameters();
 
 		foreach ( [ 'item_SellerID', 'item_siteid', 'item_theme', 'item_grid_width' ] as $key ) {
 			$this->assertArrayHasKey( $key, $parameters );
@@ -49,7 +49,7 @@ class BlockParametersTest extends WP_UnitTestCase {
 	}
 
 	public function test_block_parameters_include_type_and_default_for_every_parameter() {
-		foreach ( an_get_block_parameters() as $key => $definition ) {
+		foreach ( auction_nudge_get_block_parameters() as $key => $definition ) {
 			$this->assertArrayHasKey( 'type', $definition, $key );
 			$this->assertArrayHasKey( 'default', $definition, $key );
 			$this->assertContains( $definition['type'], [ 'string', 'number' ], $key );

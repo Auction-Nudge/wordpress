@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * ========================================================
  */
 
-$an_plugin_config = [
+$auction_nudge_plugin_config = [
 	'plugin_name' => 'Auction Nudge',
 	'plugin_version' => '8.4.1',
 	'custom_field_prefix' => 'an',

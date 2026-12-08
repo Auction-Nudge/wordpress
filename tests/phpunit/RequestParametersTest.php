@@ -33,7 +33,7 @@ class RequestParametersTest extends WP_UnitTestCase {
 	}
 
 	public function test_request_string_rejects_item_target() {
-		$parameters = an_request_parameters_from_request_string(
+		$parameters = auction_nudge_request_parameters_from_request_string(
 			'item_target/x"><svg onload=alert(1)>'
 		);
 
@@ -42,7 +42,7 @@ class RequestParametersTest extends WP_UnitTestCase {
 	}
 
 	public function test_request_string_accepts_known_parameter_keys() {
-		$parameters = an_request_parameters_from_request_string(
+		$parameters = auction_nudge_request_parameters_from_request_string(
 			'SellerID/test_user/theme/grid/MaxEntries/12'
 		);
 
@@ -52,7 +52,7 @@ class RequestParametersTest extends WP_UnitTestCase {
 	}
 
 	public function test_request_string_drops_unknown_parameter_keys() {
-		$parameters = an_request_parameters_from_request_string(
+		$parameters = auction_nudge_request_parameters_from_request_string(
 			'evil/1/theme/grid'
 		);
 
@@ -65,7 +65,7 @@ class RequestParametersTest extends WP_UnitTestCase {
 
 		$errors = $this->collect_php_errors(
 			static function () use ( &$parameters ) {
-				$parameters = an_request_parameters_from_request_string(
+				$parameters = auction_nudge_request_parameters_from_request_string(
 					'theme/grid/SellerID'
 				);
 			}
@@ -77,13 +77,13 @@ class RequestParametersTest extends WP_UnitTestCase {
 	}
 
 	public function test_request_string_handles_empty_and_non_string_input() {
-		$this->assertSame( [], an_request_parameters_from_request_string( '' ) );
-		$this->assertSame( [], an_request_parameters_from_request_string( null ) );
-		$this->assertSame( [], an_request_parameters_from_request_string( [ 'theme/grid' ] ) );
+		$this->assertSame( [], auction_nudge_request_parameters_from_request_string( '' ) );
+		$this->assertSame( [], auction_nudge_request_parameters_from_request_string( null ) );
+		$this->assertSame( [], auction_nudge_request_parameters_from_request_string( [ 'theme/grid' ] ) );
 	}
 
 	public function test_request_string_sanitises_parameter_values() {
-		$parameters = an_request_parameters_from_request_string(
+		$parameters = auction_nudge_request_parameters_from_request_string(
 			'SellerID/foo<svg onload=alert(1)>'
 		);
 

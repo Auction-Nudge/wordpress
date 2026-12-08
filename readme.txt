@@ -1,9 +1,9 @@
 === Auction Nudge - Your eBay Listings ===
 Contributors: morehawes
 Tags: ebay, feed, listings, embed, store
-Requires at least: 3.2
-Tested up to: 7.0
-Requires PHP: 5.2
+Requires at least: 6.5
+Tested up to: 7.1
+Requires PHP: 7.4
 Stable tag: 8.4.1
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html

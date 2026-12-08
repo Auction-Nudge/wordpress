@@ -20,7 +20,7 @@ class OptionsTest extends WP_UnitTestCase {
 	}
 
 	public function test_options_validate_handles_array_shaped_input() {
-		$output = an_options_validate(
+		$output = auction_nudge_options_validate(
 			[
 				'an_ebay_user' => [ '<script>alert(1)</script>' ],
 				'an_ebay_site' => '3',
@@ -36,17 +36,17 @@ class OptionsTest extends WP_UnitTestCase {
 	}
 
 	public function test_options_validate_rejects_non_array_input() {
-		$this->assertSame( [], an_options_validate( 'not-an-array' ) );
+		$this->assertSame( [], auction_nudge_options_validate( 'not-an-array' ) );
 	}
 
 	public function test_update_settings_handles_array_shaped_values() {
-		an_update_settings(
+		auction_nudge_update_settings(
 			[
 				'an_ebay_user' => [ '<script>bad</script>' ],
 			]
 		);
 
-		$value = an_get_settings( 'an_ebay_user' );
+		$value = auction_nudge_get_settings( 'an_ebay_user' );
 
 		$this->assertIsString( $value );
 		$this->assertStringNotContainsString( '<script>', $value );
@@ -55,14 +55,14 @@ class OptionsTest extends WP_UnitTestCase {
 	public function test_get_settings_handles_array_shaped_stored_value() {
 		update_option( 'an_options', [ 'an_ebay_user' => [ 'nested' ] ] );
 
-		$value = an_get_settings( 'an_ebay_user', 'fallback' );
+		$value = auction_nudge_get_settings( 'an_ebay_user', 'fallback' );
 
 		$this->assertIsString( $value );
 		$this->assertStringNotContainsString( '<', $value );
 	}
 
 	public function test_request_parameters_from_assoc_array_handles_array_values() {
-		$parameters = an_request_parameters_from_assoc_array(
+		$parameters = auction_nudge_request_parameters_from_assoc_array(
 			[
 				'item_SellerID' => [ 'bad<script>' ],
 				'item_theme'    => [ 'grid' ],
@@ -75,11 +75,11 @@ class OptionsTest extends WP_UnitTestCase {
 	}
 
 	public function test_request_parameters_from_assoc_array_rejects_non_array_input() {
-		$this->assertSame( [], an_request_parameters_from_assoc_array( 'not-an-array' ) );
+		$this->assertSame( [], auction_nudge_request_parameters_from_assoc_array( 'not-an-array' ) );
 	}
 
 	public function test_request_parameters_to_request_string_ignores_non_scalar_values() {
-		$request_string = an_request_parameters_to_request_string(
+		$request_string = auction_nudge_request_parameters_to_request_string(
 			[
 				'item_theme' => 'grid',
 				'item_keyword' => [ 'nested' ],
@@ -90,9 +90,9 @@ class OptionsTest extends WP_UnitTestCase {
 	}
 
 	public function test_update_settings_sanitises_scalar_values() {
-		an_update_settings( [ 'an_ebay_user' => '<b>bad</b>' ] );
+		auction_nudge_update_settings( [ 'an_ebay_user' => '<b>bad</b>' ] );
 
-		$value = an_get_settings( 'an_ebay_user' );
+		$value = auction_nudge_get_settings( 'an_ebay_user' );
 
 		$this->assertStringNotContainsString( '<b>', $value );
 		$this->assertStringContainsString( 'bad', $value );

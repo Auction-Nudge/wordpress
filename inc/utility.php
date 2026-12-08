@@ -13,7 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Coerce a value to a scalar string, safely handling arrays
  */
-function an_coerce_scalar($value, $default = '') {
+function auction_nudge_coerce_scalar($value, $default = '') {
 	if (is_array($value)) {
 		$value = reset($value);
 	}
@@ -28,7 +28,7 @@ function an_coerce_scalar($value, $default = '') {
 /**
  * Remove the prefix from a parameter name
  */
-function an_unprefix($key) {
+function auction_nudge_unprefix($key) {
 	$search = ['item_'];
 	$replace = [''];
 
@@ -38,11 +38,11 @@ function an_unprefix($key) {
 /**
  * Get a config item
  */
-function an_get_config($key) {
-	global $an_plugin_config;
+function auction_nudge_get_config($key) {
+	global $auction_nudge_plugin_config;
 
-	if (is_array($an_plugin_config) && array_key_exists($key, $an_plugin_config)) {
-		return $an_plugin_config[$key];
+	if (is_array($auction_nudge_plugin_config) && array_key_exists($key, $auction_nudge_plugin_config)) {
+		return $auction_nudge_plugin_config[$key];
 	} else {
 		return false;
 	}
@@ -51,7 +51,7 @@ function an_get_config($key) {
 /**
  * Encode the keywork so it is URL safe
  */
-function an_keyword_encode($keyword_string) {
+function auction_nudge_keyword_encode($keyword_string) {
 	if (strpos($keyword_string, ':') === false) {
 		//Pre-encode tweaks
 		$keyword_string = str_replace(
@@ -62,8 +62,8 @@ function an_keyword_encode($keyword_string) {
 
 		//Replace allowed characters
 		$keyword_string = str_replace(
-			an_get_config('keyword_chars_decoded'),
-			an_get_config('keyword_chars_encoded'),
+			auction_nudge_get_config('keyword_chars_decoded'),
+			auction_nudge_get_config('keyword_chars_encoded'),
 			$keyword_string
 		);
 	}
@@ -74,23 +74,23 @@ function an_keyword_encode($keyword_string) {
 /**
  * Encode eBay username
  */
-function an_username_encode($username) {
-	return str_replace(an_get_config('username_bad'), an_get_config('username_good'), $username);
+function auction_nudge_username_encode($username) {
+	return str_replace(auction_nudge_get_config('username_bad'), auction_nudge_get_config('username_good'), $username);
 }
 
 /**
  * Build a HTML input
  */
-function an_create_input($field, $set_value) {
+function auction_nudge_create_input($field, $set_value) {
 	$out = '';
 
 	if (! array_key_exists('default', $field)) {
 		$field['default'] = null;
 	}
 
-	$field_name = isset($field['name']) ? an_coerce_scalar($field['name']) : '';
-	$field_id = isset($field['id']) ? an_coerce_scalar($field['id']) : '';
-	$field_default = an_coerce_scalar($field['default']);
+	$field_name = isset($field['name']) ? auction_nudge_coerce_scalar($field['name']) : '';
+	$field_id = isset($field['id']) ? auction_nudge_coerce_scalar($field['id']) : '';
+	$field_default = auction_nudge_coerce_scalar($field['default']);
 
 	switch ($field['type']) {
 	case 'radio':
@@ -118,7 +118,7 @@ function an_create_input($field, $set_value) {
 	default:
 		$out .= '		<input data-default="' . esc_attr($field_default) . '" type="text" name="' . esc_attr($field_name) . '" id="' . esc_attr($field_id) . '"';
 		//Do we have a value for this post?
-		$set_value_string = an_coerce_scalar($set_value);
+		$set_value_string = auction_nudge_coerce_scalar($set_value);
 		if ($set_value_string !== '') {
 			$out .= ' value="' . esc_attr($set_value_string) . '"';
 			//Use default
@@ -133,20 +133,7 @@ function an_create_input($field, $set_value) {
 	return $out;
 }
 
-function an_debug($thing, $die = true) {
-	if (! defined('WP_DEBUG') || ! WP_DEBUG) {
-		return;
-	}
-
-	echo '<pre>';
-	echo esc_html(print_r($thing, true));
-	echo '</pre>';
-	if ($die) {
-		die;
-	}
-}
-
-function an_get_post_meta($post_id) {
+function auction_nudge_get_post_meta($post_id) {
 
 	$post_meta = get_post_meta($post_id);
 
@@ -161,13 +148,13 @@ function an_get_post_meta($post_id) {
 	return $post_meta;
 }
 
-function an_get_settings($key = false, $default_value = null) {
+function auction_nudge_get_settings($key = false, $default_value = null) {
 	$settings = get_option('an_options');
 
 	//By key?
 	if (is_string($key)) {
 		if (is_array($settings) && isset($settings[$key])) {
-			$value = an_coerce_scalar($settings[$key], null);
+			$value = auction_nudge_coerce_scalar($settings[$key], null);
 
 			if ($value === null) {
 				return $default_value;
@@ -187,9 +174,9 @@ function an_get_settings($key = false, $default_value = null) {
 	return $settings;
 }
 
-function an_update_settings($values = []) {
+function auction_nudge_update_settings($values = []) {
 	//Get options
-	$settings = an_get_settings();
+	$settings = auction_nudge_get_settings();
 
 	if (! is_array($settings)) {
 		$settings = [];
@@ -197,14 +184,14 @@ function an_update_settings($values = []) {
 
 	//Update
 	foreach ((array) $values as $key => $value) {
-		$settings[$key] = sanitize_text_field(an_coerce_scalar($value));
+		$settings[$key] = sanitize_text_field(auction_nudge_coerce_scalar($value));
 	}
 
 	//Save
 	update_option('an_options', $settings);
 }
 
-function an_build_shortcode($tool_data = [], $wrap = true) {
+function auction_nudge_build_shortcode($tool_data = [], $wrap = true) {
 	if ($wrap) {
 		$out = '<div class="an-shortcode-container" id="an-shortcode-item">' . "\n";
 	} else {
@@ -212,10 +199,10 @@ function an_build_shortcode($tool_data = [], $wrap = true) {
 	}
 
 	//Parse
-	$tool_data = an_request_parameters_from_assoc_array($tool_data);
+	$tool_data = auction_nudge_request_parameters_from_assoc_array($tool_data);
 
 	//Output
-	$out .= '[' . an_get_config('shortcode');
+	$out .= '[' . auction_nudge_get_config('shortcode');
 
 	foreach ($tool_data as $key => $value) {
 		$out .= ' ' . esc_attr(strtolower($key)) . '="' . esc_attr($value) . '"';
@@ -230,7 +217,7 @@ function an_build_shortcode($tool_data = [], $wrap = true) {
 	return $out;
 }
 
-function an_allowable_tags() {
+function auction_nudge_allowable_tags() {
 	return [
 		'p' => [
 			'class' => [],
@@ -301,11 +288,11 @@ function an_allowable_tags() {
 	];
 }
 
-function an_target_hash($attrs = []) {
+function auction_nudge_target_hash($attrs = []) {
 	return substr(md5(json_encode($attrs)), 0, 9);
 }
 
-function an_iframe_wrap($html = '', $title = '') {
+function auction_nudge_iframe_wrap($html = '', $title = '') {
 	return '<!DOCTYPE html>
 		<html>
 		<head>

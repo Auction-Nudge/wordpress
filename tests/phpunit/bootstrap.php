@@ -34,13 +34,13 @@ tests_add_filter(
 		require $plugin_dir . '/auctionnudge.php';
 
 		/*
-		 * The plugin's config file assigns $an_plugin_config in the scope
+		 * The plugin's config file assigns $auction_nudge_plugin_config in the scope
 		 * where it is included. WordPress normally includes plugins at global
 		 * scope; because the test suite includes the plugin from this closure,
 		 * publish the config array globally for the plugin helpers.
 		 */
-		if ( isset( $an_plugin_config ) ) {
-			$GLOBALS['an_plugin_config'] = $an_plugin_config;
+		if ( isset( $auction_nudge_plugin_config ) ) {
+			$GLOBALS['auction_nudge_plugin_config'] = $auction_nudge_plugin_config;
 		}
 	}
 );

@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-function your_ebay_listings_block_init() {
+function auction_nudge_block_init() {
 	// Automatically load dependencies and version
 	$asset_file = include plugin_dir_path(__FILE__) . 'build/index.asset.php';
 
@@ -18,7 +18,8 @@ function your_ebay_listings_block_init() {
 		'your-ebay-listings-block',
 		plugins_url('build/index.js', __FILE__),
 		$asset_file['dependencies'],
-		$asset_file['version']
+		$asset_file['version'],
+		true
 	);
 
 	// Defaults
@@ -28,7 +29,7 @@ function your_ebay_listings_block_init() {
 	];
 
 	// Get Settings
-	$an_settings = an_get_settings();
+	$an_settings = auction_nudge_get_settings();
 
 	if (! is_array($an_settings)) {
 		$an_settings = [];
@@ -38,12 +39,12 @@ function your_ebay_listings_block_init() {
 
 	// Site
 	if (isset($an_settings['an_ebay_site'])) {
-		$defaults['an_ebay_site'] = an_coerce_scalar($an_settings['an_ebay_site']);
+		$defaults['an_ebay_site'] = auction_nudge_coerce_scalar($an_settings['an_ebay_site']);
 	}
 
 	// Username
 	if (isset($an_settings['an_ebay_user'])) {
-		$defaults['an_ebay_user'] = an_coerce_scalar($an_settings['an_ebay_user']);
+		$defaults['an_ebay_user'] = auction_nudge_coerce_scalar($an_settings['an_ebay_user']);
 	}
 
 	// Localize script
@@ -51,14 +52,14 @@ function your_ebay_listings_block_init() {
 
 	// Use unprefixed parameters
 	$item_parameters = [];
-	foreach (an_get_block_parameters() as $key => $value) {
-		$item_parameters[an_unprefix($key)] = $value;
+	foreach (auction_nudge_get_block_parameters() as $key => $value) {
+		$item_parameters[auction_nudge_unprefix($key)] = $value;
 	}
 
 	register_block_type('your-ebay-listings/block', [
 		'editor_script' => 'your-ebay-listings-block',
 		'editor_style' => 'your-ebay-listings-editor-style',
-		'render_callback' => 'your_ebay_listings_render_callback',
+		'render_callback' => 'auction_nudge_block_render',
 		'attributes' => $item_parameters,
 		'example' => [
 			'attributes' => [
@@ -69,17 +70,17 @@ function your_ebay_listings_block_init() {
 
 	]);
 }
-add_action('init', 'your_ebay_listings_block_init');
+add_action('init', 'auction_nudge_block_init');
 
-function your_ebay_listings_render_callback($attributes) {
+function auction_nudge_block_render($attributes) {
 	if (! is_array($attributes)) {
 		$attributes = [];
 	}
 
 	$request_parameters = [];
 
-	foreach (an_get_block_parameters() as $prefixed_key => $value) {
-		$unprefixed_key = an_unprefix($prefixed_key);
+	foreach (auction_nudge_get_block_parameters() as $prefixed_key => $value) {
+		$unprefixed_key = auction_nudge_unprefix($prefixed_key);
 
 		// If set and scalar
 		if (array_key_exists($unprefixed_key, $attributes) && is_scalar($attributes[$unprefixed_key])) {
@@ -92,7 +93,7 @@ function your_ebay_listings_render_callback($attributes) {
 		}
 
 		// Process
-		$request_parameters[$unprefixed_key] = an_perform_parameter_processing_by_key($prefixed_key, $attribute_value);
+		$request_parameters[$unprefixed_key] = auction_nudge_perform_parameter_processing_by_key($prefixed_key, $attribute_value);
 	}
 
 	// Clamp numeric values to safe ranges
@@ -125,7 +126,7 @@ function your_ebay_listings_render_callback($attributes) {
 		$iframe_url = add_query_arg(
 			[
 				'an_action' => 'block_preview',
-				'an_request' => an_request_parameters_to_request_string($request_parameters),
+				'an_request' => auction_nudge_request_parameters_to_request_string($request_parameters),
 				'an_nonce' => wp_create_nonce('an_block_preview'),
 			],
 			home_url('/')
@@ -135,9 +136,9 @@ function your_ebay_listings_render_callback($attributes) {
 		// Frontend
 	} else {
 		// Build hash
-		$request_parameters['item_target'] = an_target_hash($request_parameters);
+		$request_parameters['item_target'] = auction_nudge_target_hash($request_parameters);
 
-		$html = an_build_snippet($request_parameters);
+		$html = auction_nudge_build_snippet($request_parameters);
 	}
 
 	return $html;

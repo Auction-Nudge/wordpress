@@ -13,22 +13,22 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Update some defaults if we have a user setting
  */
-function an_update_parameter_defaults() {
-	global $an_plugin_config;
+function auction_nudge_update_parameter_defaults() {
+	global $auction_nudge_plugin_config;
 
 	//Get options
-	$an_settings = an_get_settings();
+	$an_settings = auction_nudge_get_settings();
 
 	//If we have options
 	if ($an_settings !== false) {
 		//Check for default eBay Username
 		if (array_key_exists('an_ebay_user', $an_settings) && ! empty($an_settings['an_ebay_user'])) {
-			$an_plugin_config['item_parameters']['item_SellerID']['default'] = an_coerce_scalar($an_settings['an_ebay_user']);
+			$auction_nudge_plugin_config['item_parameters']['item_SellerID']['default'] = auction_nudge_coerce_scalar($an_settings['an_ebay_user']);
 		}
 
 		//Check for default eBay site
 		if (array_key_exists('an_ebay_site', $an_settings) && ! empty($an_settings['an_ebay_site'])) {
-			$an_plugin_config['item_parameters']['item_siteid']['default'] = an_coerce_scalar($an_settings['an_ebay_site']);
+			$auction_nudge_plugin_config['item_parameters']['item_siteid']['default'] = auction_nudge_coerce_scalar($an_settings['an_ebay_site']);
 		}
 	}
 }
@@ -36,7 +36,7 @@ function an_update_parameter_defaults() {
 /**
  * Build request parameters array from post meta
  */
-function an_request_parameters_from_assoc_array($assoc_array, $do_output_processing = true, $is_prefixed = true, $extra_allow = []) {
+function auction_nudge_request_parameters_from_assoc_array($assoc_array, $do_output_processing = true, $is_prefixed = true, $extra_allow = []) {
 	$request_parameters = [];
 
 	if (! is_array($assoc_array)) {
@@ -48,13 +48,13 @@ function an_request_parameters_from_assoc_array($assoc_array, $do_output_process
 		foreach ($extra_allow as $allow_key) {
 			if (array_key_exists($allow_key, $assoc_array)) {
 				// Only copy scalar values, sanitised for output
-				$request_parameters[$allow_key] = sanitize_text_field(an_coerce_scalar($assoc_array[$allow_key]));
+				$request_parameters[$allow_key] = sanitize_text_field(auction_nudge_coerce_scalar($assoc_array[$allow_key]));
 			}
 		}
 	}
 
 	//Iterate over each parameter for the tool
-	foreach (an_get_config('item_parameters') as $param_defition) {
+	foreach (auction_nudge_get_config('item_parameters') as $param_defition) {
 		//Param name (is the name prefixed?)
 		if ($is_prefixed) {
 			$param_name = $param_defition['name'];
@@ -65,12 +65,12 @@ function an_request_parameters_from_assoc_array($assoc_array, $do_output_process
 		//If we have a value for this parameter
 		if (array_key_exists($param_name, $assoc_array)) {
 			//Sanitize the value (handles array-shaped input safely)
-			$param_value = sanitize_text_field(an_coerce_scalar($assoc_array[$param_name]));
+			$param_value = sanitize_text_field(auction_nudge_coerce_scalar($assoc_array[$param_name]));
 
 			//Are we processing it before output?
 			if ($do_output_processing && array_key_exists('output_processing', $param_defition)) {
 				foreach ($param_defition['output_processing'] as $process) {
-					$param_value = an_perform_parameter_processing($param_value, $process);
+					$param_value = auction_nudge_perform_parameter_processing($param_value, $process);
 				}
 			}
 
@@ -85,7 +85,7 @@ function an_request_parameters_from_assoc_array($assoc_array, $do_output_process
 /**
  * Build request string from parameters
  */
-function an_request_parameters_to_request_string($request_parameters) {
+function auction_nudge_request_parameters_to_request_string($request_parameters) {
 	$request_string = '';
 
 	if (! is_array($request_parameters)) {
@@ -101,7 +101,7 @@ function an_request_parameters_to_request_string($request_parameters) {
 		//If we have a value
 		if ($p_value !== '') {
 			//Un-prefix keys
-			$p_key = an_unprefix($p_key);
+			$p_key = auction_nudge_unprefix($p_key);
 
 			//Add data
 			$request_string .= $p_key . '/' . $p_value . '/';
@@ -114,7 +114,7 @@ function an_request_parameters_to_request_string($request_parameters) {
 /**
  * Get parameters from request string
  */
-function an_request_parameters_from_request_string($request_string) {
+function auction_nudge_request_parameters_from_request_string($request_string) {
 	$request_parameters = [];
 
 	//Only accept a scalar request string
@@ -132,9 +132,9 @@ function an_request_parameters_from_request_string($request_string) {
 
 	//Build an allow-list of the known, unprefixed parameter keys
 	$allowed_keys = [];
-	foreach ((array) an_get_config('item_parameters') as $param_defition) {
+	foreach ((array) auction_nudge_get_config('item_parameters') as $param_defition) {
 		if (isset($param_defition['name'])) {
-			$allowed_keys[] = an_unprefix($param_defition['name']);
+			$allowed_keys[] = auction_nudge_unprefix($param_defition['name']);
 		}
 	}
 
@@ -153,7 +153,7 @@ function an_request_parameters_from_request_string($request_string) {
 		}
 
 		//Sanitise scalar values, handling array-shaped input safely
-		$request_parameters[$key] = sanitize_text_field(an_coerce_scalar($value));
+		$request_parameters[$key] = sanitize_text_field(auction_nudge_coerce_scalar($value));
 	}
 
 	return $request_parameters;
@@ -162,14 +162,14 @@ function an_request_parameters_from_request_string($request_string) {
 /**
  * Build array of default shortcode parameters
  */
-function an_request_parameters_defaults($process_output = false) {
+function auction_nudge_request_parameters_defaults($process_output = false) {
 	$parameters_defaults = [];
-	$an_settings = an_get_settings();
+	$an_settings = auction_nudge_get_settings();
 
 	//Config
 
 	//Iterate over each parameter for the tool
-	foreach (an_get_config('item_parameters') as $param_defition) {
+	foreach (auction_nudge_get_config('item_parameters') as $param_defition) {
 		$param_name = $param_defition['name'];
 
 		//Is there a default?
@@ -181,7 +181,7 @@ function an_request_parameters_defaults($process_output = false) {
 			//Process output?
 			if ($process_output && isset($param_defition['output_processing']) && is_array($param_defition['output_processing'])) {
 				foreach ($param_defition['output_processing'] as $process) {
-					$param_value = an_perform_parameter_processing($param_value, $process);
+					$param_value = auction_nudge_perform_parameter_processing($param_value, $process);
 				}
 			}
 
@@ -192,7 +192,7 @@ function an_request_parameters_defaults($process_output = false) {
 		case 'sellerid':
 
 			if (array_key_exists('an_ebay_user', $an_settings) && ! empty($an_settings['an_ebay_user'])) {
-				$parameters_defaults['sellerid'] = an_coerce_scalar($an_settings['an_ebay_user']);
+				$parameters_defaults['sellerid'] = auction_nudge_coerce_scalar($an_settings['an_ebay_user']);
 			}
 
 			break;
@@ -200,7 +200,7 @@ function an_request_parameters_defaults($process_output = false) {
 		case 'siteid':
 
 			if (array_key_exists('an_ebay_site', $an_settings) && ! empty($an_settings['an_ebay_site'])) {
-				$parameters_defaults['siteid'] = an_coerce_scalar($an_settings['an_ebay_site']);
+				$parameters_defaults['siteid'] = auction_nudge_coerce_scalar($an_settings['an_ebay_site']);
 			}
 
 			break;
@@ -210,38 +210,38 @@ function an_request_parameters_defaults($process_output = false) {
 	return $parameters_defaults;
 }
 
-function an_shortcode_parameters_to_request_parameters($shortcode_parameters = []) {
+function auction_nudge_shortcode_parameters_to_request_parameters($shortcode_parameters = []) {
 	$request_parameters = [];
 
 	if (! is_array($shortcode_parameters)) {
 		return $request_parameters;
 	}
 
-	foreach (an_get_config('item_parameters') as $param_key => $param_defition) {
+	foreach (auction_nudge_get_config('item_parameters') as $param_key => $param_defition) {
 		$param_name = $param_defition['name'];
 
-		$shortcode_name = an_unprefix(strtolower($param_name));
+		$shortcode_name = auction_nudge_unprefix(strtolower($param_name));
 
 		//Does a lowercase equivalent exist?
 		if (array_key_exists($shortcode_name, $shortcode_parameters)) {
-			$request_parameters[$param_name] = an_coerce_scalar($shortcode_parameters[$shortcode_name]);
+			$request_parameters[$param_name] = auction_nudge_coerce_scalar($shortcode_parameters[$shortcode_name]);
 		}
 	}
 
 	return $request_parameters;
 }
 
-function an_perform_parameter_processing($value = '', $process = '') {
-	$value = an_coerce_scalar($value);
+function auction_nudge_perform_parameter_processing($value = '', $process = '') {
+	$value = auction_nudge_coerce_scalar($value);
 
 	switch ($process) {
 	case 'username_encode':
-		$value = an_username_encode($value);
+		$value = auction_nudge_username_encode($value);
 
 		break;
 
 	case 'keyword_encode':
-		$value = an_keyword_encode($value);
+		$value = auction_nudge_keyword_encode($value);
 
 		break;
 
@@ -254,12 +254,10 @@ function an_perform_parameter_processing($value = '', $process = '') {
 	return $value;
 }
 
-function an_perform_parameter_processing_by_key($key, $value) {
-	// an_debug($key . ' => ' . $value);
+function auction_nudge_perform_parameter_processing_by_key($key, $value) {
+	$value = auction_nudge_coerce_scalar($value);
 
-	$value = an_coerce_scalar($value);
-
-	$item_parameters = an_get_config('item_parameters');
+	$item_parameters = auction_nudge_get_config('item_parameters');
 
 	if (! is_array($item_parameters) || ! array_key_exists($key, $item_parameters)) {
 		return $value;
@@ -269,15 +267,15 @@ function an_perform_parameter_processing_by_key($key, $value) {
 
 	if (isset($param_defition['output_processing'])) {
 		foreach ($param_defition['output_processing'] as $process) {
-			$value = an_perform_parameter_processing($value, $process);
+			$value = auction_nudge_perform_parameter_processing($value, $process);
 		}
 	}
 
 	return $value;
 }
 
-function an_get_block_parameters() {
-	an_update_parameter_defaults();
+function auction_nudge_get_block_parameters() {
+	auction_nudge_update_parameter_defaults();
 
 	// Numeric block attributes must match the JS block attribute types
 	$numeric_keys = [
@@ -291,7 +289,7 @@ function an_get_block_parameters() {
 
 	$parameters = [];
 
-	foreach (an_get_config('item_parameters') as $param_key => $param_defition) {
+	foreach (auction_nudge_get_config('item_parameters') as $param_key => $param_defition) {
 		// Register known numeric attributes as numbers with integer defaults
 		if (in_array($param_key, $numeric_keys, true)) {
 			$numeric_default = isset($param_defition['default']) ? (int) $param_defition['default'] : 0;

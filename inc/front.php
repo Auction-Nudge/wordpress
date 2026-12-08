@@ -4,15 +4,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-function an_init() {
+function auction_nudge_init() {
 	if (! is_admin()) {
 		// Set defaults
-		an_update_parameter_defaults();
+		auction_nudge_update_parameter_defaults();
 
-		add_shortcode(an_get_config('shortcode'), 'an_shortcode');
+		add_shortcode(auction_nudge_get_config('shortcode'), 'auction_nudge_shortcode');
 	}
 }
-add_action('init', 'an_init');
+add_action('init', 'auction_nudge_init');
 
 /**
  * ========================================================
@@ -23,26 +23,26 @@ add_action('init', 'an_init');
 /**
  * Shortcode
  */
-function an_shortcode($shortcode_attrs, $shortcode_content, $shortcode_name) {
+function auction_nudge_shortcode($shortcode_attrs, $shortcode_content, $shortcode_name) {
 	global $post;
 
 	// 1 - Defaults from Config / Settings
-	$request_parameters = an_request_parameters_defaults(true);
+	$request_parameters = auction_nudge_request_parameters_defaults(true);
 
 	// 2 - Meta Box (if not disabled)
-	if (! an_get_settings('an_meta_disable', true)) {
-		$meta_parameters = an_get_post_meta($post->ID);
-		$meta_parameters = an_request_parameters_from_assoc_array($meta_parameters);
+	if (! auction_nudge_get_settings('an_meta_disable', true)) {
+		$meta_parameters = auction_nudge_get_post_meta($post->ID);
+		$meta_parameters = auction_nudge_request_parameters_from_assoc_array($meta_parameters);
 		$request_parameters = array_merge($request_parameters, $meta_parameters);
 	}
 
 	// 3 - Shortcode attribtues
-	$request_parameters = array_merge($request_parameters, an_shortcode_parameters_to_request_parameters($shortcode_attrs, true));
+	$request_parameters = array_merge($request_parameters, auction_nudge_shortcode_parameters_to_request_parameters($shortcode_attrs, true));
 
 	//Create target from Shortcode attributes
-	$request_parameters['item_target'] = an_target_hash($shortcode_attrs);
+	$request_parameters['item_target'] = auction_nudge_target_hash($shortcode_attrs);
 
-	$out = an_build_snippet($request_parameters);
+	$out = auction_nudge_build_snippet($request_parameters);
 
 	return $out;
 }
@@ -50,18 +50,18 @@ function an_shortcode($shortcode_attrs, $shortcode_content, $shortcode_name) {
 /**
  * Build the snippet
  */
-function an_build_snippet($request_parameters = [], $enqueue = true, $inner_html = '&nbsp;') {
+function auction_nudge_build_snippet($request_parameters = [], $enqueue = true, $inner_html = '&nbsp;') {
 	//Build unique hash for this request
-	$request_hash = an_target_hash($request_parameters);
+	$request_hash = auction_nudge_target_hash($request_parameters);
 
 	//Request string
-	$request_string = an_request_parameters_to_request_string($request_parameters);
+	$request_string = auction_nudge_request_parameters_to_request_string($request_parameters);
 
 	//Get request config
-	$request_config = an_get_config('item_request');
+	$request_config = auction_nudge_get_config('item_request');
 
 	//Process request parameters
-	$request_parameters = an_request_parameters_from_assoc_array($request_parameters, true, true, ['item_target']);
+	$request_parameters = auction_nudge_request_parameters_from_assoc_array($request_parameters, true, true, ['item_target']);
 
 	//Build request URL
 	$request_url = 'https:' . $request_config['endpoint'] . '/' . $request_string;
@@ -71,8 +71,9 @@ function an_build_snippet($request_parameters = [], $enqueue = true, $inner_html
 
 	//Enqueue
 	if ($enqueue) {
-		wp_enqueue_script($request_hash, $request_url, [], an_get_config('plugin_version'), true);
+		wp_enqueue_script($request_hash, $request_url, [], auction_nudge_get_config('plugin_version'), true);
 	} else {
+		// phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript -- Remote per-request feed loader inside the standalone block-preview iframe; wp_enqueue_script has no print hook on this template_redirect endpoint.
 		$html .= '<script src="' . esc_url($request_url) . '"></script>';
 	}
 
@@ -92,15 +93,15 @@ function an_build_snippet($request_parameters = [], $enqueue = true, $inner_html
 /**
  * Output version #
  */
-function an_output_version() {
+function auction_nudge_output_version() {
 	//Only expose the version comment when debugging
 	if (! defined('WP_DEBUG') || ! WP_DEBUG) {
 		return;
 	}
 
-	echo '<!-- AN v' . esc_html(an_get_config('plugin_version')) . ' -->' . "\n";
+	echo '<!-- AN v' . esc_html(auction_nudge_get_config('plugin_version')) . ' -->' . "\n";
 }
-add_action('wp_head', 'an_output_version');
+add_action('wp_head', 'auction_nudge_output_version');
 
 /**
  * =================== BLOCK PREVIEW =====================
@@ -109,36 +110,37 @@ add_action('wp_head', 'an_output_version');
 /**
  * Register the triggers with WP
  */
-function an_trigger_add($vars) {
+function auction_nudge_trigger_add($vars) {
 	$vars[] = 'an_action';
 	$vars[] = 'an_request';
 	$vars[] = 'an_nonce';
 
 	return $vars;
 }
-add_filter('query_vars', 'an_trigger_add');
+add_filter('query_vars', 'auction_nudge_trigger_add');
 
 /**
  * Check for the triggers
  */
-function an_trigger_check() {
+function auction_nudge_trigger_check() {
 	switch (get_query_var('an_action')) {
 	case 'block_preview':
 		//Block Preview - only for authenticated editors with a valid nonce
 		if (! current_user_can('edit_posts')) {
-			wp_die(esc_html__('Sorry, you are not allowed to access this page.'), '', ['response' => 403]);
+			wp_die(esc_html__('Sorry, you are not allowed to access this page.', 'auction-nudge'), '', ['response' => 403]);
 		}
 
 		$an_nonce = get_query_var('an_nonce');
 
 		if (! is_string($an_nonce) || ! wp_verify_nonce($an_nonce, 'an_block_preview')) {
-			wp_die(esc_html__('Invalid or missing security token.'), '', ['response' => 403]);
+			wp_die(esc_html__('Invalid or missing security token.', 'auction-nudge'), '', ['response' => 403]);
 		}
 
 		//Get request parameters
-		$request_parameters = an_request_parameters_from_request_string(get_query_var('an_request'));
+		$request_parameters = auction_nudge_request_parameters_from_request_string(get_query_var('an_request'));
 
-		echo an_iframe_wrap(an_build_snippet($request_parameters, false), 'Block Preview');
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Full standalone HTML document for the isolated block-preview iframe; title, script URL and target attributes are escaped upstream.
+		echo auction_nudge_iframe_wrap(auction_nudge_build_snippet($request_parameters, false), 'Block Preview');
 
 		die;
 
@@ -147,4 +149,4 @@ function an_trigger_check() {
 		break;
 	}
 }
-add_action('template_redirect', 'an_trigger_check');
+add_action('template_redirect', 'auction_nudge_trigger_check');
