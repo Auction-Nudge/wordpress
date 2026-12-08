@@ -1,6 +1,6 @@
 {
   "name": "auction-nudge/wordpress-plugin",
-  "version": "8.4.1",
+  "version": "8.4.2",
   "description": "Development-only tooling for the Auction Nudge WordPress plugin.",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",

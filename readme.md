@@ -4,7 +4,7 @@
 **Requires at least:** 6.5  
 **Tested up to:** 7.1  
 **Requires PHP:** 7.4  
-**Stable tag:** 8.4.1  
+**Stable tag:** 8.4.2  
 **License:** GPLv2 or later  
 **License URI:** http://www.gnu.org/licenses/gpl-2.0.html  
 
@@ -184,6 +184,12 @@ The Your eBay Listings tool has already been migrated to the new Browse API and 
 
 
 ## Changelog ##
+
+### 8.4.2 ###
+
+* Resolved all WordPress.org Plugin Check findings.
+* Raised minimum requirements to WordPress 6.5 and PHP 7.4; tested up to WordPress 7.1.
+* Prefixed global functions with auction_nudge_ and bundled the admin author portrait locally.
 
 ### 8.4.1 ###
 

@@ -40,6 +40,18 @@ jobs:
             echo "Version unchanged ($CURRENT_VERSION), skipping deploy."
           fi
 
+      - name: Verify readme Stable tag
+        if: steps.version_check.outputs.changed == 'true'
+        run: |
+          STABLE_TAG=$(grep -m1 '^Stable tag:' readme.txt | awk '{print $NF}' | tr -d '\r')
+
+          if [ "$STABLE_TAG" != "${{ steps.version_check.outputs.current }}" ]; then
+            echo "::error::readme.txt Stable tag ($STABLE_TAG) does not match plugin header version (${{ steps.version_check.outputs.current }})."
+            exit 1
+          fi
+
+          echo "readme.txt Stable tag matches plugin header version: $STABLE_TAG"
+
       - name: Deploy to WordPress.org
         if: steps.version_check.outputs.changed == 'true'
         uses: 10up/action-wordpress-plugin-deploy@stable

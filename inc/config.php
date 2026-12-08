@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 $auction_nudge_plugin_config = [
 	'plugin_name' => 'Auction Nudge',
-	'plugin_version' => '8.4.1',
+	'plugin_version' => '8.4.2',
 	'custom_field_prefix' => 'an',
 	'shortcode' => 'auction-nudge',
 	'username_bad' => ['.', "\$", '!', '*'],
